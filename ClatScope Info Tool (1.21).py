@@ -1693,6 +1693,46 @@ def hudson_rock_ip_infection_check():
     log_option(output_text)
     restart()
 
+def dark_radar_infection_check(search_type):
+    """Dark Radar free API (no key, masked summary): https://darkradar.com/docs/free-api"""
+    clear()
+    value = Write.Input(f"[?] > Enter {'a domain' if search_type == 'domain' else 'an email' if search_type == 'email' else 'a username'} to check in Dark Radar: ", default_color, interval=0).strip()
+    if not value:
+        clear()
+        Write.Print(f"[!] > No {search_type} was provided.\n", Colors.red, interval=0)
+        restart()
+        return
+    output_text = ""
+    try:
+        resp = requests.get(
+            "https://api.darkradar.com/api/data",
+            params={"searchType": search_type, "searchValue": value},
+            headers={"Accept-Language": "en"},
+            timeout=60,
+        )
+        body = resp.json()
+        clear()
+        if not body.get("success"):
+            output_text = f"[!] > {body.get('message', 'Dark Radar request failed')}\n"
+        else:
+            output_lines = [f"[+] Dark Radar infostealer check results for {value}:\n"]
+            data = body.get("data") or {}
+            for k, v in data.items():
+                output_lines.append(f"{k}: {v}")
+            output_text = "\n".join(output_lines)
+        Write.Print("\n" + output_text, Colors.white, interval=0)
+    except requests.exceptions.Timeout:
+        output_text = "[!] > Request timed out when contacting Dark Radar.\n"
+        clear()
+        Write.Print(output_text, default_color, interval=0)
+    except Exception as e:
+        output_text = f"[!] > Error: {str(e)}"
+        clear()
+        Write.Print(output_text, default_color, interval=0)
+    log_option(output_text)
+    restart()
+
+
 def fact_check_text():
     clear()
     Write.Print("[!] > Enter text to fact-check:\n", default_color, interval=0)
@@ -4983,6 +5023,9 @@ def main():
                 "| [73] || Email Validation          || Retrieves a brief validation report for an email address               |\n"
                 "| [74] || SherlockEye ID Search     || Retrieves an ID number for use with the SherlockEye search function    |\n"
                 "| [75] || SherlockEye Full Search   || Retrieves information from an ID number to search SherlockEye          |\n"
+                "| [76] || DR Email Search           || Retrieves infostealer email infection summary (Dark Radar)             |\n"
+                "| [77] || DR Username Search        || Retrieves infostealer username infection summary (Dark Radar)          |\n"
+                "| [78] || DR Domain Search          || Retrieves infostealer domain exposure summary (Dark Radar)             |\n"
                 "| [0]  || Exit                      || Exit ClatScope Info Tool                                               |\n"
                 "| [99] || Settings                  || Customize ClatScope Info Tool (colour)                                 |\n"
                 "╰─    ─╯╰─                         ─╯╰─                                                                      ─╯\n"
@@ -5398,6 +5441,15 @@ def main():
                 sherlockeye_username_search_tool()
             elif choice == "75":         
                 sherlockeye_get_result_tool()
+            elif choice == "76":
+                clear()
+                dark_radar_infection_check("email")
+            elif choice == "77":
+                clear()
+                dark_radar_infection_check("username")
+            elif choice == "78":
+                clear()
+                dark_radar_infection_check("domain")
             elif choice == "0":
                 clear()
                 Write.Print("[!] > Exiting ClatScope Info Tool.\n", Colors.white, interval=0)
